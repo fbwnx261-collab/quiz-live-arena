@@ -626,6 +626,26 @@ export function HostPage() {
                     />
                   </label>
 
+                  {/* 参加者のスマホにランキングを表示するか */}
+                  <label className="sm:col-span-2 flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer pt-1.5 border-t border-slate-800/80">
+                    <span className="flex items-center gap-1.5">
+                      <BarChart3 className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                      参加者のスマホにランキングを表示する（OFFでネタバレ防止・スクリーン専用）
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={room.settings.allowPlayersViewRanking}
+                      onChange={() =>
+                        runAction(() =>
+                          updateSettings({
+                            allowPlayersViewRanking: !room.settings.allowPlayersViewRanking,
+                          })
+                        )
+                      }
+                      className="h-4 w-4 accent-sky-400 rounded"
+                    />
+                  </label>
+
                   {/* ロビー中のみ個人戦／チーム戦＆チーム回答方式の切替 */}
                   {room.phase === 'LOBBY' && (
                     <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800">

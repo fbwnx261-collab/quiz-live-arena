@@ -2067,7 +2067,16 @@ export function buildRoomSnapshotsBatch(roomId: string): {
   };
 
   const buildPlayerSnapshot = (participant: Participant | null): RoomSnapshot => {
-    if (!participant) return monitorSnapshot;
+    const canViewRanking = room.settings.allowPlayersViewRanking;
+    const baseForPlayer: RoomSnapshot = canViewRanking
+      ? monitorSnapshot
+      : {
+          ...monitorSnapshot,
+          scoreboard: [],
+          individualScoreboard: undefined,
+        };
+
+    if (!participant) return baseForPlayer;
 
     const team = participant.teamId ? teams.find((t) => t.id === participant.teamId) ?? null : null;
     const teamLeader =
@@ -2085,7 +2094,7 @@ export function buildRoomSnapshotsBatch(roomId: string): {
       : null;
 
     return {
-      ...monitorSnapshot,
+      ...baseForPlayer,
       self: {
         participant,
         team,

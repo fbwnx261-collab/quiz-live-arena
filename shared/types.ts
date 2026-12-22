@@ -161,6 +161,7 @@ export interface RoomSettings {
   showRankingTiebreakerByTime: boolean;
   teamAnswerMode: TeamAnswerMode;
   scoreboardScope: ScoreboardScope;
+  allowPlayersViewRanking: boolean;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -171,6 +172,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   showRankingTiebreakerByTime: true,
   teamAnswerMode: 'LEADER_ONLY',
   scoreboardScope: 'TEAM',
+  allowPlayersViewRanking: true,
 };
 
 export interface Room {

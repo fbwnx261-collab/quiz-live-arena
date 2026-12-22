@@ -292,15 +292,25 @@ export function PlayPage() {
   const canEdit = Boolean(room?.settings.allowAnswerEditBeforeClose);
   const isTeamMode = room?.mode === 'TEAM';
   const isAllMembersTeamMode = isTeamMode && room?.settings.teamAnswerMode === 'ALL_MEMBERS';
+  const canViewRanking = Boolean(room?.settings.allowPlayersViewRanking);
   const myTeam = self?.team ?? null;
   const isLeader = isTeamMode ? Boolean(self?.isTeamLeader) : true;
   const isViewerOnly = isTeamMode && !isAllMembersTeamMode && Boolean(myTeam) && !isLeader;
   const isInputLocked = (hasSubmitted && !canEdit) || isTimerExpired;
 
-  const myScoreEntry = snapshot?.scoreboard.find((e) => e.entryId === self?.entryId);
-  const myIndividualEntry = isAllMembersTeamMode
-    ? snapshot?.individualScoreboard?.find((e) => e.entryId === self?.participant.id)
+  useEffect(() => {
+    if (!canViewRanking && showScoreboardDrawer) {
+      setShowScoreboardDrawer(false);
+    }
+  }, [canViewRanking, showScoreboardDrawer]);
+
+  const myScoreEntry = canViewRanking
+    ? snapshot?.scoreboard.find((e) => e.entryId === self?.entryId)
     : undefined;
+  const myIndividualEntry =
+    canViewRanking && isAllMembersTeamMode
+      ? snapshot?.individualScoreboard?.find((e) => e.entryId === self?.participant.id)
+      : undefined;
   const activePlayerScoreScope = isAllMembersTeamMode ? playerScoreTab : 'TEAM';
   const playerDisplayedScoreboard =
     activePlayerScoreScope === 'INDIVIDUAL'
@@ -397,18 +407,20 @@ export function PlayPage() {
 
         <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/90">
           {room ? <PhaseBadge phase={room.phase} size="sm" /> : <span />}
-          <button
-            type="button"
-            onClick={() => setShowScoreboardDrawer((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              showScoreboardDrawer
-                ? 'bg-sky-500 text-stage-950'
-                : 'border border-slate-700 bg-stage-800 text-slate-200 hover:bg-stage-700'
-            }`}
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            {showScoreboardDrawer ? 'クイズ画面へ戻る' : '成績グラフを見る'}
-          </button>
+          {canViewRanking && (
+            <button
+              type="button"
+              onClick={() => setShowScoreboardDrawer((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                showScoreboardDrawer
+                  ? 'bg-sky-500 text-stage-950'
+                  : 'border border-slate-700 bg-stage-800 text-slate-200 hover:bg-stage-700'
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              {showScoreboardDrawer ? 'クイズ画面へ戻る' : '成績グラフを見る'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -420,8 +432,8 @@ export function PlayPage() {
           </div>
         )}
 
-        {/* 成績グラフオーバーレイ（途中でもチーム／個人切替可能） */}
-        {showScoreboardDrawer && snapshot ? (
+        {/* 成績グラフオーバーレイ（ホスト許可時のみ） */}
+        {canViewRanking && showScoreboardDrawer && snapshot ? (
           <section className="quiz-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-black text-white">現在の成績グラフ</h2>
@@ -867,48 +879,58 @@ export function PlayPage() {
             )}
           </div>
         ) : room.phase === 'SCOREBOARD' ? (
-          <div className="quiz-card p-5 space-y-4">
-            <h2 className="text-xl font-black text-center text-white">現在のランキング</h2>
-            {isAllMembersTeamMode && (
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
-                <button
-                  type="button"
-                  onClick={() => setPlayerScoreTab('TEAM')}
-                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
-                    activePlayerScoreScope === 'TEAM'
-                      ? 'bg-amber-400 text-stage-950'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  チーム順位
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPlayerScoreTab('INDIVIDUAL')}
-                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
-                    activePlayerScoreScope === 'INDIVIDUAL'
-                      ? 'bg-emerald-400 text-stage-950'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  個人順位（MVP）
-                </button>
-              </div>
-            )}
-            <ScoreboardChart
-              entries={playerDisplayedScoreboard}
-              highlightEntryId={playerHighlightId}
-              compact
-              title={
-                activePlayerScoreScope === 'INDIVIDUAL'
-                  ? '個人累計正解数ランキング'
-                  : isTeamMode
-                    ? 'チーム累計正解数ランキング'
-                    : '累計正解数ランキング（順位順）'
-              }
-            />
-          </div>
-        ) : (
+          canViewRanking ? (
+            <div className="quiz-card p-5 space-y-4">
+              <h2 className="text-xl font-black text-center text-white">現在のランキング</h2>
+              {isAllMembersTeamMode && (
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setPlayerScoreTab('TEAM')}
+                    className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                      activePlayerScoreScope === 'TEAM'
+                        ? 'bg-amber-400 text-stage-950'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    チーム順位
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlayerScoreTab('INDIVIDUAL')}
+                    className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                      activePlayerScoreScope === 'INDIVIDUAL'
+                        ? 'bg-emerald-400 text-stage-950'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    個人順位（MVP）
+                  </button>
+                </div>
+              )}
+              <ScoreboardChart
+                entries={playerDisplayedScoreboard}
+                highlightEntryId={playerHighlightId}
+                compact
+                title={
+                  activePlayerScoreScope === 'INDIVIDUAL'
+                    ? '個人累計正解数ランキング'
+                    : isTeamMode
+                      ? 'チーム累計正解数ランキング'
+                      : '累計正解数ランキング（順位順）'
+                }
+              />
+            </div>
+          ) : (
+            <div className="quiz-card p-8 text-center space-y-3">
+              <BarChart3 className="mx-auto h-12 w-12 text-indigo-400" />
+              <h2 className="text-2xl font-black text-white">途中ランキング発表中！</h2>
+              <p className="text-sm text-slate-300">
+                スクリーンに注目してください！（手元スマホでのランキング表示は非公開設定です）
+              </p>
+            </div>
+          )
+        ) : canViewRanking ? (
           <div className="quiz-card p-5 space-y-4">
             {isAllMembersTeamMode && (
               <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
@@ -945,6 +967,14 @@ export function PlayPage() {
                 activePlayerScoreScope === 'INDIVIDUAL' ? '個人MVP・表彰台！' : '表彰台・最終結果！'
               }
             />
+          </div>
+        ) : (
+          <div className="quiz-card p-8 text-center space-y-3">
+            <Sparkles className="mx-auto h-12 w-12 text-amber-300" />
+            <h2 className="text-2xl font-black text-amber-300">最終結果・表彰台発表中！</h2>
+            <p className="text-sm text-slate-300">
+              スクリーンに注目してください！ご参加ありがとうございました！
+            </p>
           </div>
         )}
       </main>

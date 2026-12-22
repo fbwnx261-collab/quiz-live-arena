@@ -66,6 +66,7 @@ export function PlayPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [teamSelectError, setTeamSelectError] = useState<string | null>(null);
   const [showScoreboardDrawer, setShowScoreboardDrawer] = useState(false);
+  const [playerScoreTab, setPlayerScoreTab] = useState<'TEAM' | 'INDIVIDUAL'>('TEAM');
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
 
   // ルーム存在確認
@@ -297,6 +298,18 @@ export function PlayPage() {
   const isInputLocked = (hasSubmitted && !canEdit) || isTimerExpired;
 
   const myScoreEntry = snapshot?.scoreboard.find((e) => e.entryId === self?.entryId);
+  const myIndividualEntry = isAllMembersTeamMode
+    ? snapshot?.individualScoreboard?.find((e) => e.entryId === self?.participant.id)
+    : undefined;
+  const activePlayerScoreScope = isAllMembersTeamMode ? playerScoreTab : 'TEAM';
+  const playerDisplayedScoreboard =
+    activePlayerScoreScope === 'INDIVIDUAL'
+      ? (snapshot?.individualScoreboard ?? [])
+      : (snapshot?.scoreboard ?? []);
+  const playerHighlightId =
+    activePlayerScoreScope === 'INDIVIDUAL'
+      ? (self?.participant.id ?? null)
+      : (self?.entryId ?? null);
 
   const correctChoice =
     currentQuestion &&
@@ -334,7 +347,13 @@ export function PlayPage() {
               ROOM <span className="font-mono font-bold text-amber-300">{normalizedRoomId}</span>
               {myScoreEntry && (
                 <span className="ml-2 text-sky-300 font-semibold">
-                  現在 {myScoreEntry.rank}位（{myScoreEntry.correctCount}問正解）
+                  {isTeamMode ? 'チーム' : '現在'} {myScoreEntry.rank}位（{myScoreEntry.correctCount}
+                  問）
+                </span>
+              )}
+              {myIndividualEntry && (
+                <span className="ml-1.5 text-emerald-300 font-semibold">
+                  / 個人 {myIndividualEntry.rank}位（{myIndividualEntry.correctCount}問）
                 </span>
               )}
             </p>
@@ -401,7 +420,7 @@ export function PlayPage() {
           </div>
         )}
 
-        {/* 成績グラフオーバーレイ */}
+        {/* 成績グラフオーバーレイ（途中でもチーム／個人切替可能） */}
         {showScoreboardDrawer && snapshot ? (
           <section className="quiz-card p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -414,10 +433,43 @@ export function PlayPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+            {isAllMembersTeamMode && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('TEAM')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'TEAM'
+                      ? 'bg-amber-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  チーム順位
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('INDIVIDUAL')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'INDIVIDUAL'
+                      ? 'bg-emerald-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  個人順位（MVP）
+                </button>
+              </div>
+            )}
             <ScoreboardChart
-              entries={snapshot.scoreboard}
-              highlightEntryId={self?.entryId ?? null}
+              entries={playerDisplayedScoreboard}
+              highlightEntryId={playerHighlightId}
               compact
+              title={
+                activePlayerScoreScope === 'INDIVIDUAL'
+                  ? '個人累計正解数ランキング'
+                  : isTeamMode
+                    ? 'チーム累計正解数ランキング'
+                    : '累計正解数ランキング（順位順）'
+              }
             />
           </section>
         ) : !room ? (
@@ -817,18 +869,81 @@ export function PlayPage() {
         ) : room.phase === 'SCOREBOARD' ? (
           <div className="quiz-card p-5 space-y-4">
             <h2 className="text-xl font-black text-center text-white">現在のランキング</h2>
+            {isAllMembersTeamMode && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('TEAM')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'TEAM'
+                      ? 'bg-amber-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  チーム順位
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('INDIVIDUAL')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'INDIVIDUAL'
+                      ? 'bg-emerald-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  個人順位（MVP）
+                </button>
+              </div>
+            )}
             <ScoreboardChart
-              entries={snapshot.scoreboard}
-              highlightEntryId={self?.entryId ?? null}
+              entries={playerDisplayedScoreboard}
+              highlightEntryId={playerHighlightId}
               compact
+              title={
+                activePlayerScoreScope === 'INDIVIDUAL'
+                  ? '個人累計正解数ランキング'
+                  : isTeamMode
+                    ? 'チーム累計正解数ランキング'
+                    : '累計正解数ランキング（順位順）'
+              }
             />
           </div>
         ) : (
           <div className="quiz-card p-5 space-y-4">
+            {isAllMembersTeamMode && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700 bg-stage-950 p-1">
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('TEAM')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'TEAM'
+                      ? 'bg-amber-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  チーム表彰台
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlayerScoreTab('INDIVIDUAL')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    activePlayerScoreScope === 'INDIVIDUAL'
+                      ? 'bg-emerald-400 text-stage-950'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  個人MVP表彰台
+                </button>
+              </div>
+            )}
             <PodiumStage
-              entries={snapshot.scoreboard}
-              highlightEntryId={self?.entryId ?? null}
+              key={activePlayerScoreScope}
+              entries={playerDisplayedScoreboard}
+              highlightEntryId={playerHighlightId}
               enableConfetti
+              heading={
+                activePlayerScoreScope === 'INDIVIDUAL' ? '個人MVP・表彰台！' : '表彰台・最終結果！'
+              }
             />
           </div>
         )}

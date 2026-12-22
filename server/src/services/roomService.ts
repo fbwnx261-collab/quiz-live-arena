@@ -1171,25 +1171,38 @@ export function recalculateAndPersistRoomScores(roomId: string): void {
 
   if (room.mode === 'TEAM') {
     const participants = db
-      .prepare('SELECT id, team_id FROM participants WHERE room_id = ?')
-      .all(room.id) as unknown as Array<{ id: string; team_id: string | null }>;
+      .prepare('SELECT id, team_id, score_adjustment FROM participants WHERE room_id = ?')
+      .all(room.id) as unknown as Array<{
+      id: string;
+      team_id: string | null;
+      score_adjustment: number;
+    }>;
     const teamIdByParticipant = new Map<string, string>();
     for (const p of participants) {
       if (p.team_id) teamIdByParticipant.set(p.id, p.team_id);
     }
 
-    const summary = new Map<string, { correctCount: number; totalPoints: number }>();
+    const teamSummary = new Map<string, { correctCount: number; totalPoints: number }>();
+    const participantSummary = new Map<string, { correctCount: number; totalPoints: number }>();
+
     for (const row of finalizedRows) {
+      if (row.entry_type === 'PARTICIPANT') {
+        const pCur = participantSummary.get(row.entry_id) ?? { correctCount: 0, totalPoints: 0 };
+        if (row.is_correct === 1) pCur.correctCount += 1;
+        pCur.totalPoints += row.awarded_points ?? 0;
+        participantSummary.set(row.entry_id, pCur);
+      }
+
       const targetTeamId =
         row.entry_type === 'TEAM' ? row.entry_id : teamIdByParticipant.get(row.entry_id);
       if (!targetTeamId) continue;
 
-      const cur = summary.get(targetTeamId) ?? { correctCount: 0, totalPoints: 0 };
+      const cur = teamSummary.get(targetTeamId) ?? { correctCount: 0, totalPoints: 0 };
       if (row.is_correct === 1) {
         cur.correctCount += 1;
       }
       cur.totalPoints += row.awarded_points ?? 0;
-      summary.set(targetTeamId, cur);
+      teamSummary.set(targetTeamId, cur);
     }
 
     const teams = db
@@ -1199,8 +1212,16 @@ export function recalculateAndPersistRoomScores(roomId: string): void {
       'UPDATE teams SET correct_count = ?, total_score = ? WHERE id = ?'
     );
     for (const t of teams) {
-      const s = summary.get(t.id);
+      const s = teamSummary.get(t.id);
       updateTeam.run(s?.correctCount ?? 0, (s?.totalPoints ?? 0) + t.score_adjustment, t.id);
+    }
+
+    const updateParticipant = db.prepare(
+      'UPDATE participants SET correct_count = ?, total_score = ? WHERE id = ?'
+    );
+    for (const p of participants) {
+      const s = participantSummary.get(p.id);
+      updateParticipant.run(s?.correctCount ?? 0, (s?.totalPoints ?? 0) + p.score_adjustment, p.id);
     }
   } else {
     const summary = new Map<string, { correctCount: number; totalPoints: number }>();
@@ -1760,6 +1781,82 @@ export function computeScoreboard(
   return entries;
 }
 
+/**
+ * チーム戦（全員回答・合算モード）向けの個人ランキングを集計する（途中＆最終対応）
+ */
+export function computeIndividualScoreboard(
+  room: Room,
+  participants: Participant[],
+  teams: Team[]
+): ScoreboardEntry[] {
+  const db = getDb();
+  const answerRows = db
+    .prepare(
+      "SELECT * FROM answers WHERE room_id = ? AND is_finalized = 1 AND entry_type = 'PARTICIPANT'"
+    )
+    .all(room.id) as unknown as AnswerRow[];
+
+  const teamById = new Map<string, Team>(teams.map((t) => [t.id, t]));
+  const aggregates = new Map<
+    string,
+    { totalPoints: number; correctCount: number; answeredCount: number; totalResponseTimeMs: number }
+  >();
+
+  for (const row of answerRows) {
+    const current = aggregates.get(row.entry_id) ?? {
+      totalPoints: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      totalResponseTimeMs: 0,
+    };
+    current.answeredCount += 1;
+    if (row.is_correct === 1) {
+      current.correctCount += 1;
+    }
+    current.totalPoints += row.awarded_points;
+    current.totalResponseTimeMs += row.response_time_ms ?? 0;
+    aggregates.set(row.entry_id, current);
+  }
+
+  const entries: ScoreboardEntry[] = participants.map((participant) => {
+    const agg = aggregates.get(participant.id);
+    const team = participant.teamId ? (teamById.get(participant.teamId) ?? null) : null;
+    return {
+      rank: 1,
+      entryType: 'PARTICIPANT',
+      entryId: participant.id,
+      displayName: participant.displayName,
+      color: team?.color ?? participant.avatarColor,
+      totalPoints: (agg?.totalPoints ?? 0) + participant.scoreAdjustment,
+      correctCount: agg?.correctCount ?? 0,
+      answeredCount: agg?.answeredCount ?? 0,
+      totalResponseTimeMs: agg?.totalResponseTimeMs ?? 0,
+      teamName: team?.name ?? null,
+      teamColor: team?.color ?? null,
+    };
+  });
+
+  entries.sort((a, b) => {
+    if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+    return a.totalResponseTimeMs - b.totalResponseTimeMs;
+  });
+
+  entries.forEach((entry, index) => {
+    if (index === 0) {
+      entry.rank = 1;
+    } else {
+      const prev = entries[index - 1];
+      entry.rank =
+        entry.correctCount === prev.correctCount && entry.totalPoints === prev.totalPoints
+          ? prev.rank
+          : index + 1;
+    }
+  });
+
+  return entries;
+}
+
 export function buildRoomSnapshot(
   roomId: string,
   role: ClientRole,
@@ -1928,6 +2025,9 @@ export function buildRoomSnapshotsBatch(roomId: string): {
       : null;
 
   const scoreboard = computeScoreboard(room, participants, teams);
+  const individualScoreboard = allMembersMode
+    ? computeIndividualScoreboard(room, participants, teams)
+    : undefined;
   const urls = buildRoomNetworkUrls(room.id);
   const serverTime = Date.now();
 
@@ -1949,6 +2049,7 @@ export function buildRoomSnapshotsBatch(roomId: string): {
     answers: hostAnswers,
     focusedAnswer: hostFocused,
     scoreboard,
+    ...(individualScoreboard ? { individualScoreboard } : {}),
   };
 
   const monitorSnapshot: RoomSnapshot = {
@@ -1962,6 +2063,7 @@ export function buildRoomSnapshotsBatch(roomId: string): {
     answers: publicAnswers,
     focusedAnswer: publicFocused,
     scoreboard,
+    ...(individualScoreboard ? { individualScoreboard } : {}),
   };
 
   const buildPlayerSnapshot = (participant: Participant | null): RoomSnapshot => {
@@ -2046,6 +2148,37 @@ export function exportRoomScoresCsv(roomId: string): string {
       entry.answeredCount,
     ];
   });
+
+  return toCsvString(headers, rows);
+}
+
+export function exportRoomIndividualScoresCsv(roomId: string): string {
+  const db = getDb();
+  const room = getRoomById(roomId);
+  if (!room) {
+    throw new Error('ルームが見つかりません。');
+  }
+
+  const participants = (
+    db
+      .prepare('SELECT * FROM participants WHERE room_id = ? ORDER BY joined_at ASC')
+      .all(room.id) as unknown as ParticipantRow[]
+  ).map(mapParticipant);
+  const teams = (
+    db
+      .prepare('SELECT * FROM teams WHERE room_id = ? ORDER BY created_at ASC')
+      .all(room.id) as unknown as TeamRow[]
+  ).map(mapTeam);
+
+  const individual = computeIndividualScoreboard(room, participants, teams);
+  const headers = ['順位', '名前', '所属チーム', '累計正解数', '回答数'] as const;
+  const rows = individual.map((entry) => [
+    `${entry.rank}位`,
+    entry.displayName,
+    entry.teamName ?? '未所属',
+    entry.correctCount,
+    entry.answeredCount,
+  ]);
 
   return toCsvString(headers, rows);
 }

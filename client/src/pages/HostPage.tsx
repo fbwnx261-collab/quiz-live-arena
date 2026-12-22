@@ -139,6 +139,7 @@ export function HostPage() {
   const teams = snapshot?.teams ?? [];
   const participants = snapshot?.participants ?? [];
   const scoreboard = snapshot?.scoreboard ?? [];
+  const individualScoreboard = snapshot?.individualScoreboard ?? [];
 
   const isLocalHostOrigin = /^(http:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
     window.location.origin
@@ -165,6 +166,10 @@ export function HostPage() {
 
   const isAllMembersTeamMode =
     room?.mode === 'TEAM' && room.settings.teamAnswerMode === 'ALL_MEMBERS';
+  const activeScoreboardScope =
+    isAllMembersTeamMode && room?.settings.scoreboardScope === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'TEAM';
+  const displayedScoreboard =
+    activeScoreboardScope === 'INDIVIDUAL' ? individualScoreboard : scoreboard;
   const modeDisplayLabel =
     room?.mode === 'TEAM'
       ? isAllMembersTeamMode
@@ -255,12 +260,12 @@ export function HostPage() {
     await runAction(() => kickParticipant(participantId));
   }
 
-  async function handleExportResultCsv(kind: 'scores' | 'answers') {
+  async function handleExportResultCsv(kind: 'scores' | 'individual-scores' | 'answers') {
     if (!hostToken) return;
     setActionError(null);
     setExportMessage(null);
     try {
-      const filename = `${kind}_${normalizedRoomId}.csv`;
+      const filename = `${kind.replace('-', '_')}_${normalizedRoomId}.csv`;
       await downloadProtectedFile(
         `/api/rooms/${encodeURIComponent(normalizedRoomId)}/export/${kind}.csv`,
         filename,
@@ -269,7 +274,9 @@ export function HostPage() {
       setExportMessage(
         kind === 'scores'
           ? '最終スコア一覧CSVをダウンロードしました。'
-          : '全回答ログCSVをダウンロードしました。'
+          : kind === 'individual-scores'
+            ? '個人スコア一覧CSVをダウンロードしました。'
+            : '全回答ログCSVをダウンロードしました。'
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'CSVの書き出しに失敗しました。');
@@ -1150,33 +1157,69 @@ export function HostPage() {
                   </div>
                 </div>
 
-                {/* エクスポート操作バー */}
+                {/* エクスポート＆表示切替操作バー */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-700/70 bg-stage-950/60 p-3.5">
-                  <div className="inline-flex rounded-xl border border-slate-700 bg-stage-900 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setResultViewMode('chart')}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                        resultViewMode === 'chart'
-                          ? 'bg-sky-500 text-stage-950'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <BarChart3 className="h-3.5 w-3.5" />
-                      ランキンググラフ
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setResultViewMode('podium')}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                        resultViewMode === 'podium'
-                          ? 'bg-amber-400 text-stage-950'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      <Award className="h-3.5 w-3.5" />
-                      表彰台ビュー
-                    </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-xl border border-slate-700 bg-stage-900 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setResultViewMode('chart')}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                          resultViewMode === 'chart'
+                            ? 'bg-sky-500 text-stage-950'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <BarChart3 className="h-3.5 w-3.5" />
+                        ランキンググラフ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResultViewMode('podium')}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                          resultViewMode === 'podium'
+                            ? 'bg-amber-400 text-stage-950'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <Award className="h-3.5 w-3.5" />
+                        表彰台ビュー
+                      </button>
+                    </div>
+
+                    {/* 全員回答チーム戦時：チーム順位 ↔ 個人順位（MVP）切替（モニターにも即時同期） */}
+                    {isAllMembersTeamMode && (
+                      <div className="inline-flex rounded-xl border border-emerald-500/40 bg-stage-900 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runAction(() => updateSettings({ scoreboardScope: 'TEAM' }))
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                            activeScoreboardScope === 'TEAM'
+                              ? 'bg-amber-400 text-stage-950'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          チーム順位
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runAction(() => updateSettings({ scoreboardScope: 'INDIVIDUAL' }))
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                            activeScoreboardScope === 'INDIVIDUAL'
+                              ? 'bg-emerald-400 text-stage-950'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <User className="h-3.5 w-3.5" />
+                          個人順位（MVP）
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -1186,8 +1229,18 @@ export function HostPage() {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-stage-900 px-3 py-2 text-xs font-bold text-emerald-300 hover:border-emerald-400 transition"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5" />
-                      最終スコアCSV
+                      {room?.mode === 'TEAM' ? 'チームスコアCSV' : '最終スコアCSV'}
                     </button>
+                    {isAllMembersTeamMode && (
+                      <button
+                        type="button"
+                        onClick={() => handleExportResultCsv('individual-scores')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-stage-900 px-3 py-2 text-xs font-bold text-amber-300 hover:border-amber-400 transition"
+                      >
+                        <FileSpreadsheet className="h-3.5 w-3.5" />
+                        個人スコアCSV
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleExportResultCsv('answers')}
@@ -1222,7 +1275,10 @@ export function HostPage() {
                   <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
-                        QUIZ LIVE ARENA — FINAL REPORT
+                        QUIZ LIVE ARENA —{' '}
+                        {activeScoreboardScope === 'INDIVIDUAL'
+                          ? 'INDIVIDUAL MVP RANKING'
+                          : 'FINAL REPORT'}
                       </p>
                       <h3 className="text-lg font-black text-white">{room?.title}</h3>
                     </div>
@@ -1232,9 +1288,27 @@ export function HostPage() {
                   </div>
 
                   {resultViewMode === 'podium' ? (
-                    <PodiumStage entries={scoreboard} instant enableConfetti={false} />
+                    <PodiumStage
+                      entries={displayedScoreboard}
+                      instant
+                      enableConfetti={false}
+                      heading={
+                        activeScoreboardScope === 'INDIVIDUAL'
+                          ? '個人MVP・表彰台！'
+                          : '表彰台・最終結果！'
+                      }
+                    />
                   ) : (
-                    <ScoreboardChart entries={scoreboard} />
+                    <ScoreboardChart
+                      entries={displayedScoreboard}
+                      title={
+                        activeScoreboardScope === 'INDIVIDUAL'
+                          ? '個人累計正解数ランキング（MVP順位）'
+                          : room?.mode === 'TEAM'
+                            ? 'チーム累計正解数ランキング'
+                            : '累計正解数ランキング（順位順）'
+                      }
+                    />
                   )}
                 </div>
               </section>
@@ -1379,7 +1453,7 @@ export function HostPage() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {room?.mode === 'INDIVIDUAL' && (
+                          {(room?.mode === 'INDIVIDUAL' || isAllMembersTeamMode) && (
                             <span className="rounded-md bg-stage-800 px-2 py-0.5 font-display text-xs font-bold text-sky-300">
                               {p.correctCount}問
                             </span>

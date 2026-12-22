@@ -18,6 +18,7 @@ interface ScoreboardChartProps {
   highlightEntryId?: string | null;
   compact?: boolean;
   large?: boolean;
+  title?: string;
 }
 
 const RANK_BADGE_STYLE: Record<number, string> = {
@@ -31,6 +32,7 @@ export const ScoreboardChart = memo(function ScoreboardChart({
   highlightEntryId = null,
   compact = false,
   large = false,
+  title = '累計正解数ランキング（順位順）',
 }: ScoreboardChartProps) {
   if (entries.length === 0) {
     return (
@@ -61,7 +63,7 @@ export const ScoreboardChart = memo(function ScoreboardChart({
         <div className="mb-3 flex items-center justify-between text-xs text-slate-400">
           <span className="font-semibold text-slate-200 flex items-center gap-1.5">
             <BarChart3 className="h-4 w-4 text-sky-400" />
-            累計正解数ランキング（順位順）
+            {title}
           </span>
           <span>単位：問正解</span>
         </div>
@@ -156,6 +158,14 @@ export const ScoreboardChart = memo(function ScoreboardChart({
                   className="h-3 w-3 shrink-0 rounded-full"
                   style={{ backgroundColor: entry.color }}
                 />
+                {entry.teamName && (
+                  <span
+                    className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-stage-950 shrink-0"
+                    style={{ backgroundColor: entry.teamColor ?? entry.color }}
+                  >
+                    {entry.teamName}
+                  </span>
+                )}
                 <span
                   className={`truncate font-bold ${large ? 'text-xl' : 'text-sm'} ${
                     isHighlighted ? 'text-amber-200' : 'text-white'

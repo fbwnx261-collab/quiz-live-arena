@@ -104,6 +104,8 @@ export type RoomMode = 'INDIVIDUAL' | 'TEAM';
  */
 export type TeamAnswerMode = 'LEADER_ONLY' | 'ALL_MEMBERS';
 
+export type ScoreboardScope = 'TEAM' | 'INDIVIDUAL';
+
 /**
  * 回答・スコアの帰属主体
  * - 個人戦: PARTICIPANT（entryId = participant.id）
@@ -158,6 +160,7 @@ export interface RoomSettings {
   autoGradeChoiceQuestions: boolean;
   showRankingTiebreakerByTime: boolean;
   teamAnswerMode: TeamAnswerMode;
+  scoreboardScope: ScoreboardScope;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -167,6 +170,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   autoGradeChoiceQuestions: true,
   showRankingTiebreakerByTime: true,
   teamAnswerMode: 'LEADER_ONLY',
+  scoreboardScope: 'TEAM',
 };
 
 export interface Room {
@@ -296,6 +300,8 @@ export interface ScoreboardEntry {
   answeredCount: number;
   totalResponseTimeMs: number;
   memberCount?: number;
+  teamName?: string | null;
+  teamColor?: string | null;
 }
 
 // ============================================================================
@@ -343,6 +349,10 @@ export interface RoomSnapshot {
   answers: AnswerSummaryForMonitor[];
   focusedAnswer: AnswerSummaryForMonitor | null;
   scoreboard: ScoreboardEntry[];
+  /**
+   * チーム戦（全員回答・合算モード）の個人ランキング（途中＆最終）
+   */
+  individualScoreboard?: ScoreboardEntry[];
   /**
    * 回答者ロール向け: 自分（または自チーム）の最新状態
    */

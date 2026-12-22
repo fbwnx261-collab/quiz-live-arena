@@ -19,6 +19,7 @@ import {
   createRoomQuestion,
   deleteRoomQuestion,
   exportRoomAnswersCsv,
+  exportRoomIndividualScoresCsv,
   exportRoomScoresCsv,
   getRoomById,
   joinOrResumeParticipant,
@@ -354,6 +355,26 @@ export function createRoomsRouter(getIo: () => QuizSocketServer | null): Router 
       res.send(csv);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'スコアCSVの出力に失敗しました。';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  router.get('/:roomId/export/individual-scores.csv', (req, res) => {
+    try {
+      if (!verifyHostToken(req.params.roomId, extractHostToken(req))) {
+        res.status(403).json({ error: 'ホスト権限がありません。' });
+        return;
+      }
+      const roomId = req.params.roomId.toUpperCase();
+      const csv = exportRoomIndividualScoresCsv(roomId);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="individual_scores_${roomId}.csv"`
+      );
+      res.send(csv);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '個人スコアCSVの出力に失敗しました。';
       res.status(400).json({ error: message });
     }
   });

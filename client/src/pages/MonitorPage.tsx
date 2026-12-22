@@ -85,9 +85,23 @@ export function MonitorPage() {
     );
   }
 
-  const { room, participants, teams, answers, scoreboard, currentQuestion, networkUrls } = snapshot;
+  const {
+    room,
+    participants,
+    teams,
+    answers,
+    scoreboard,
+    individualScoreboard,
+    currentQuestion,
+    networkUrls,
+  } = snapshot;
   const isAllMembersTeamMode =
     room.mode === 'TEAM' && room.settings.teamAnswerMode === 'ALL_MEMBERS';
+  const showIndividualOnMonitor =
+    isAllMembersTeamMode && room.settings.scoreboardScope === 'INDIVIDUAL';
+  const displayedScoreboard = showIndividualOnMonitor
+    ? (individualScoreboard ?? [])
+    : scoreboard;
   const modeDisplayLabel =
     room.mode === 'TEAM'
       ? isAllMembersTeamMode
@@ -500,16 +514,38 @@ export function MonitorPage() {
           <div className="w-full max-w-5xl quiz-card p-10 space-y-6">
             <div className="flex items-center justify-center gap-3">
               <BarChart3 className="h-9 w-9 text-indigo-400" />
-              <h2 className="text-4xl lg:text-5xl font-black text-white">累計正解数ランキング</h2>
+              <h2 className="text-4xl lg:text-5xl font-black text-white">
+                {showIndividualOnMonitor
+                  ? '個人正解数ランキング'
+                  : room.mode === 'TEAM'
+                    ? 'チーム累計正解数ランキング'
+                    : '累計正解数ランキング'}
+              </h2>
             </div>
-            <ScoreboardChart entries={scoreboard} large />
+            <ScoreboardChart
+              entries={displayedScoreboard}
+              large
+              title={
+                showIndividualOnMonitor
+                  ? '個人累計正解数ランキング（順位順）'
+                  : room.mode === 'TEAM'
+                    ? 'チーム累計正解数ランキング（順位順）'
+                    : '累計正解数ランキング（順位順）'
+              }
+            />
           </div>
         )}
 
         {/* 5. PODIUM（3位→2位→1位ステップ演出＋紙吹雪＋同率対応＋4位以下） */}
         {room.phase === 'PODIUM' && (
           <div className="w-full max-w-6xl quiz-card p-8 lg:p-12">
-            <PodiumStage entries={scoreboard} large enableConfetti />
+            <PodiumStage
+              key={showIndividualOnMonitor ? 'individual' : 'team'}
+              entries={displayedScoreboard}
+              large
+              enableConfetti
+              heading={showIndividualOnMonitor ? '個人MVP・表彰台！' : '表彰台・最終結果！'}
+            />
           </div>
         )}
       </main>

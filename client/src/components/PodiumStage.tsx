@@ -9,6 +9,7 @@ interface PodiumStageProps {
   large?: boolean;
   enableConfetti?: boolean;
   instant?: boolean;
+  heading?: string;
 }
 
 /**
@@ -23,6 +24,7 @@ export function PodiumStage({
   large = false,
   enableConfetti = true,
   instant = false,
+  heading = '表彰台・最終結果！',
 }: PodiumStageProps) {
   const [revealStep, setRevealStep] = useState<number>(instant ? 3 : 0);
   const [showOthers, setShowOthers] = useState<boolean>(large);
@@ -149,6 +151,16 @@ export function PodiumStage({
                         </span>
                       )}
                     </div>
+                    {entry.teamName && (
+                      <div className="mb-1">
+                        <span
+                          className="inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold text-stage-950"
+                          style={{ backgroundColor: entry.teamColor ?? entry.color }}
+                        >
+                          {entry.teamName}
+                        </span>
+                      </div>
+                    )}
                     <p
                       className={`font-black text-white break-words leading-tight ${
                         large
@@ -207,7 +219,7 @@ export function PodiumStage({
             large ? 'text-4xl lg:text-6xl' : 'text-2xl sm:text-3xl'
           }`}
         >
-          {revealStep < 3 ? '結果発表...' : '表彰台・最終結果！'}
+          {revealStep < 3 ? '結果発表...' : heading}
         </h2>
       </div>
 
@@ -255,6 +267,14 @@ export function PodiumStage({
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: entry.color }}
                       />
+                      {entry.teamName && (
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-stage-950 shrink-0"
+                          style={{ backgroundColor: entry.teamColor ?? entry.color }}
+                        >
+                          {entry.teamName}
+                        </span>
+                      )}
                       <span className="truncate text-sm font-bold text-white">
                         {entry.displayName}
                       </span>

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: quiz-live-arena
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /app/data
+    # 本番イベントでDB・アップロード画像をサーバー再起動後も永続化したい場合は、
+    # plan を starter 以上に変更して下の disk 設定のコメントを外してください。
+    # disk:
+    #   name: quiz-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

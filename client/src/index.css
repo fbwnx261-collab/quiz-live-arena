@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 38%),
+      radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.14), transparent 36%),
+      radial-gradient(circle at 50% 95%, rgba(251, 191, 36, 0.08), transparent 42%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .quiz-card {
+    @apply rounded-2xl border border-slate-700/70 bg-stage-900/85 backdrop-blur-md shadow-xl;
+  }
+
+  .quiz-input {
+    @apply w-full rounded-xl border border-slate-600/80 bg-stage-950/90 px-4 py-3 text-base text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/30 transition;
+  }
+
+  .quiz-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-5 py-3 font-bold text-white shadow-lg shadow-sky-500/20 hover:from-sky-400 hover:to-indigo-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 transition;
+  }
+
+  .quiz-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600/80 bg-stage-800/80 px-4 py-2.5 font-semibold text-slate-100 hover:border-slate-500 hover:bg-stage-700/80 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 transition;
+  }
+}
+
+/* 3Dフリップカード（回答の伏せ状態 ↔ オープン演出） */
+.flip-scene {
+  perspective: 1200px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-card-front {
+  transform: rotateY(180deg);
+}

@@ -57,6 +57,7 @@ export function createRoomsRouter(getIo: () => QuizSocketServer | null): Router 
       const { room, hostToken } = createRoom({
         title: body.title ?? 'リアルタイムクイズ大会',
         mode: body.mode === 'TEAM' ? 'TEAM' : 'INDIVIDUAL',
+        customRoomCode: body.customRoomCode,
         questionSetId: body.questionSetId ?? null,
         settings: body.settings,
       });

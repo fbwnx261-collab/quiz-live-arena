@@ -40,6 +40,7 @@ export function HomePage() {
 
   // 新規ルーム作成フォーム
   const [title, setTitle] = useState('リアルタイムクイズ大会');
+  const [customRoomCode, setCustomRoomCode] = useState('');
   const [mode, setMode] = useState<RoomMode>('INDIVIDUAL');
   const [teamAnswerMode, setTeamAnswerMode] = useState<TeamAnswerMode>('LEADER_ONLY');
   const [selectedSetId, setSelectedSetId] = useState<string>('');
@@ -82,6 +83,7 @@ export function HomePage() {
       const res = await createRoomApi({
         title: title.trim() || 'リアルタイムクイズ大会',
         mode,
+        customRoomCode: customRoomCode.trim() || undefined,
         questionSetId: selectedSetId || null,
         settings: mode === 'TEAM' ? { teamAnswerMode } : undefined,
       });
@@ -257,6 +259,33 @@ export function HomePage() {
                 </div>
 
                 <div>
+                  <label className="mb-1.5 flex items-center justify-between text-sm font-semibold text-slate-200">
+                    <span>ルームコード指定（任意）</span>
+                    <span className="text-[11px] font-normal text-slate-400">
+                      空欄なら自動発行
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    value={customRoomCode}
+                    onChange={(e) =>
+                      setCustomRoomCode(
+                        e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '')
+                      )
+                    }
+                    placeholder="例：QUIZ01（半角英数字・ハイフン 3〜16文字）"
+                    maxLength={16}
+                    autoCapitalize="characters"
+                    className="quiz-input font-display tracking-widest uppercase"
+                  />
+                  {customRoomCode.length >= 3 && (
+                    <p className="mt-1 text-[11px] text-sky-300 break-all">
+                      参加URL：{window.location.origin}/play/{customRoomCode}
+                    </p>
+                  )}
+                </div>
+
+                <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-200">
                     参加形式
                   </label>
@@ -394,10 +423,10 @@ export function HomePage() {
                     type="text"
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                    placeholder="例：QZ4K9P"
-                    maxLength={8}
+                    placeholder="例：QUIZ01"
+                    maxLength={16}
                     autoCapitalize="characters"
-                    className="quiz-input text-center font-display text-2xl font-extrabold tracking-[0.28em] uppercase"
+                    className="quiz-input text-center font-display text-2xl font-extrabold tracking-[0.22em] uppercase"
                   />
                 </div>
 

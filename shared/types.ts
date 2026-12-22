@@ -364,6 +364,7 @@ export interface RoomSnapshot {
 export interface CreateRoomRequest {
   title: string;
   mode: RoomMode;
+  customRoomCode?: string;
   questionSetId?: string | null;
   settings?: Partial<RoomSettings>;
 }

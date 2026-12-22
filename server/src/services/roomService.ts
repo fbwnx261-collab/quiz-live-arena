@@ -301,10 +301,25 @@ export function createRoom(input: CreateRoomRequest): { room: Room; hostToken: s
     ...(input.settings ?? {}),
   };
 
-  let roomId = generateRoomCode(6);
+  let roomId: string;
   const existsStmt = db.prepare('SELECT 1 FROM rooms WHERE id = ?');
-  while (existsStmt.get(roomId)) {
+  const rawCustomCode = (input.customRoomCode ?? '').trim().toUpperCase();
+
+  if (rawCustomCode) {
+    if (!/^[A-Z0-9-]{3,16}$/.test(rawCustomCode)) {
+      throw new Error('ルームコードは3〜16文字の半角英数字・ハイフン（-）で入力してください。');
+    }
+    if (existsStmt.get(rawCustomCode)) {
+      throw new Error(
+        `ルームコード「${rawCustomCode}」はすでに使用されています。別のコードを指定してください。`
+      );
+    }
+    roomId = rawCustomCode;
+  } else {
     roomId = generateRoomCode(6);
+    while (existsStmt.get(roomId)) {
+      roomId = generateRoomCode(6);
+    }
   }
 
   const now = new Date().toISOString();

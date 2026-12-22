@@ -86,6 +86,14 @@ export function MonitorPage() {
   }
 
   const { room, participants, teams, answers, scoreboard, currentQuestion, networkUrls } = snapshot;
+  const isAllMembersTeamMode =
+    room.mode === 'TEAM' && room.settings.teamAnswerMode === 'ALL_MEMBERS';
+  const modeDisplayLabel =
+    room.mode === 'TEAM'
+      ? isAllMembersTeamMode
+        ? 'チーム戦（全員回答・合算）'
+        : 'チーム戦（リーダー代表）'
+      : '個人戦';
   const isLocalHostOrigin = /^(http:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
     window.location.origin
   );
@@ -184,7 +192,8 @@ export function MonitorPage() {
                         {members.length > 0 ? (
                           <div className="flex flex-wrap gap-2">
                             {members.map((m) => {
-                              const isLeader = team.leaderParticipantId === m.id;
+                              const isLeader =
+                                !isAllMembersTeamMode && team.leaderParticipantId === m.id;
                               return (
                                 <span
                                   key={m.id}
@@ -305,11 +314,19 @@ export function MonitorPage() {
                         : 'border-slate-700/70 bg-stage-900/75 opacity-75'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="h-3.5 w-3.5 shrink-0 rounded-full"
                         style={{ backgroundColor: ans.color }}
                       />
+                      {ans.entryType === 'PARTICIPANT' && ans.teamName && (
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[11px] font-extrabold text-stage-950 shrink-0"
+                          style={{ backgroundColor: ans.teamColor ?? ans.color }}
+                        >
+                          {ans.teamName}
+                        </span>
+                      )}
                       <span className="truncate text-lg font-extrabold text-white">
                         {ans.displayName}
                       </span>
@@ -385,11 +402,19 @@ export function MonitorPage() {
                     <div className={`flip-card-inner ${isOpen ? 'is-flipped' : ''}`}>
                       {/* 裏面（伏せ状態） */}
                       <div className="flip-card-face rounded-2xl border-2 border-slate-600/80 bg-gradient-to-br from-stage-800 to-stage-950 p-5 flex flex-col justify-between">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <span
                             className="h-3.5 w-3.5 shrink-0 rounded-full"
                             style={{ backgroundColor: ans.color }}
                           />
+                          {ans.entryType === 'PARTICIPANT' && ans.teamName && (
+                            <span
+                              className="rounded px-1.5 py-0.5 text-[11px] font-extrabold text-stage-950 shrink-0"
+                              style={{ backgroundColor: ans.teamColor ?? ans.color }}
+                            >
+                              {ans.teamName}
+                            </span>
+                          )}
                           <span className="truncate text-lg font-extrabold text-slate-100">
                             {ans.displayName}
                           </span>
@@ -413,11 +438,19 @@ export function MonitorPage() {
                         className={`flip-card-face flip-card-front rounded-2xl border-2 p-5 flex flex-col justify-between ${frontBorder}`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="h-3.5 w-3.5 shrink-0 rounded-full"
                               style={{ backgroundColor: ans.color }}
                             />
+                            {ans.entryType === 'PARTICIPANT' && ans.teamName && (
+                              <span
+                                className="rounded px-1.5 py-0.5 text-[11px] font-extrabold text-stage-950 shrink-0"
+                                style={{ backgroundColor: ans.teamColor ?? ans.color }}
+                              >
+                                {ans.teamName}
+                              </span>
+                            )}
                             <span className="truncate text-lg font-extrabold text-slate-200">
                               {ans.displayName}
                             </span>
@@ -485,7 +518,7 @@ export function MonitorPage() {
       <footer className="flex items-center justify-between border-t border-slate-800/80 pt-4 text-sm text-slate-400">
         <span>{ROOM_PHASE_META[room.phase].description}</span>
         <div className="flex items-center gap-4 pr-14">
-          <span>参加形式: {room.mode === 'TEAM' ? 'チーム戦' : '個人戦'}</span>
+          <span>参加形式: {modeDisplayLabel}</span>
           <ConnectionBadge status={status} />
         </div>
       </footer>

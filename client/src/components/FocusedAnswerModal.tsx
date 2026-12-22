@@ -61,13 +61,25 @@ export function FocusedAnswerModal({
           PICKUP ANSWER
         </div>
 
-        {/* 回答者名 */}
-        <div className="flex items-center justify-center gap-3">
-          <span
-            className="h-5 w-5 rounded-full ring-4 ring-white/10"
-            style={{ backgroundColor: answer.color }}
-          />
-          <h2 className="text-3xl sm:text-4xl font-black text-white">{answer.displayName}</h2>
+        {/* 回答者名（全員回答チーム戦時はチームバッジも表示） */}
+        <div className="space-y-2">
+          {answer.entryType === 'PARTICIPANT' && answer.teamName && (
+            <div>
+              <span
+                className="inline-block rounded-full px-3.5 py-1 text-sm font-extrabold text-stage-950"
+                style={{ backgroundColor: answer.teamColor ?? answer.color }}
+              >
+                {answer.teamName}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-3">
+            <span
+              className="h-5 w-5 rounded-full ring-4 ring-white/10"
+              style={{ backgroundColor: answer.color }}
+            />
+            <h2 className="text-3xl sm:text-4xl font-black text-white">{answer.displayName}</h2>
+          </div>
         </div>
 
         {/* 回答本文 */}

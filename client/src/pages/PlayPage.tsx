@@ -290,9 +290,10 @@ export function PlayPage() {
   const hasSubmitted = Boolean(myAnswer);
   const canEdit = Boolean(room?.settings.allowAnswerEditBeforeClose);
   const isTeamMode = room?.mode === 'TEAM';
+  const isAllMembersTeamMode = isTeamMode && room?.settings.teamAnswerMode === 'ALL_MEMBERS';
   const myTeam = self?.team ?? null;
   const isLeader = isTeamMode ? Boolean(self?.isTeamLeader) : true;
-  const isViewerOnly = isTeamMode && Boolean(myTeam) && !isLeader;
+  const isViewerOnly = isTeamMode && !isAllMembersTeamMode && Boolean(myTeam) && !isLeader;
   const isInputLocked = (hasSubmitted && !canEdit) || isTimerExpired;
 
   const myScoreEntry = snapshot?.scoreboard.find((e) => e.entryId === self?.entryId);
@@ -343,16 +344,23 @@ export function PlayPage() {
           </div>
         </div>
 
-        {/* チーム戦の権限バッジ */}
+        {/* チーム戦の権限・ルールバッジ */}
         {isTeamMode && myTeam && (
           <div
             className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
-              isLeader
-                ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-                : 'border border-sky-400/40 bg-sky-500/10 text-sky-200'
+              isAllMembersTeamMode
+                ? 'border border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                : isLeader
+                  ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
+                  : 'border border-sky-400/40 bg-sky-500/10 text-sky-200'
             }`}
           >
-            {isLeader ? (
+            {isAllMembersTeamMode ? (
+              <>
+                <Users className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+                <span>全員回答モード（あなたの正解が {myTeam.name} に加算）</span>
+              </>
+            ) : isLeader ? (
               <>
                 <Crown className="h-3.5 w-3.5 text-amber-300 shrink-0" />
                 <span>あなたが回答リーダーです（{myTeam.name}）</span>
@@ -429,7 +437,9 @@ export function PlayPage() {
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed">
                 {isTeamMode
-                  ? '参加するチームをタップして選んでください。最初にチームに入った人が自動的に回答リーダーになります。'
+                  ? isAllMembersTeamMode
+                    ? '参加するチームをタップして選んでください。全員が各自で回答し、正解がすべてチームの得点に加算されます。'
+                    : '参加するチームをタップして選んでください。最初にチームに入った人が自動的に回答リーダーになります。'
                   : '出題者が問題を開始するまでこのままお待ちください。リロードしても自動復帰します。'}
               </p>
             </div>
@@ -484,12 +494,12 @@ export function PlayPage() {
                               <span
                                 key={m.id}
                                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ${
-                                  team.leaderParticipantId === m.id
+                                  !isAllMembersTeamMode && team.leaderParticipantId === m.id
                                     ? 'bg-amber-400/20 text-amber-200'
                                     : 'bg-stage-900 text-slate-300'
                                 }`}
                               >
-                                {team.leaderParticipantId === m.id && (
+                                {!isAllMembersTeamMode && team.leaderParticipantId === m.id && (
                                   <Crown className="h-3 w-3 text-amber-300" />
                                 )}
                                 {m.displayName}
@@ -731,7 +741,7 @@ export function PlayPage() {
             {myAnswer ? (
               <div className="rounded-xl border border-slate-700 bg-stage-950/80 p-4 space-y-1">
                 <p className="text-xs text-slate-400">
-                  {isTeamMode ? 'チームの回答' : 'あなたの回答'}
+                  {isTeamMode && !isAllMembersTeamMode ? 'チームの回答' : 'あなたの回答'}
                 </p>
                 <p className="text-xl font-black text-sky-200">{myAnswer.answerText}</p>
               </div>
@@ -747,7 +757,7 @@ export function PlayPage() {
             {myAnswer && (
               <div className="rounded-xl border border-slate-700 bg-stage-950/80 p-4 space-y-1">
                 <p className="text-xs text-slate-400">
-                  {isTeamMode ? 'チームの回答' : 'あなたの回答'}
+                  {isTeamMode && !isAllMembersTeamMode ? 'チームの回答' : 'あなたの回答'}
                 </p>
                 <p className="text-xl font-black text-white">{myAnswer.answerText}</p>
               </div>
@@ -799,7 +809,7 @@ export function PlayPage() {
 
             {myAnswer && (
               <p className="text-xs text-slate-400">
-                {isTeamMode ? 'チームの回答' : 'あなたの回答'}：
+                {isTeamMode && !isAllMembersTeamMode ? 'チームの回答' : 'あなたの回答'}：
                 <strong className="text-slate-200">{myAnswer.answerText}</strong>
               </p>
             )}

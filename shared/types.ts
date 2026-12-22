@@ -98,6 +98,13 @@ export function canTransitionPhase(from: RoomPhase, to: RoomPhase): boolean {
 export type RoomMode = 'INDIVIDUAL' | 'TEAM';
 
 /**
+ * チーム戦での回答方式
+ * - LEADER_ONLY: リーダー代表回答（チームで1つの回答をリーダーが入力・他メンバーは閲覧専用）
+ * - ALL_MEMBERS: 全員回答・チーム合算（メンバー全員が各自回答し、正解が所属チームの得点に加算）
+ */
+export type TeamAnswerMode = 'LEADER_ONLY' | 'ALL_MEMBERS';
+
+/**
  * 回答・スコアの帰属主体
  * - 個人戦: PARTICIPANT（entryId = participant.id）
  * - チーム戦: TEAM（entryId = team.id）
@@ -150,6 +157,7 @@ export interface RoomSettings {
   autoCloseWhenAllAnswered: boolean;
   autoGradeChoiceQuestions: boolean;
   showRankingTiebreakerByTime: boolean;
+  teamAnswerMode: TeamAnswerMode;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -158,6 +166,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   autoCloseWhenAllAnswered: false,
   autoGradeChoiceQuestions: true,
   showRankingTiebreakerByTime: true,
+  teamAnswerMode: 'LEADER_ONLY',
 };
 
 export interface Room {
@@ -308,6 +317,9 @@ export interface AnswerSummaryForMonitor {
   awardedPoints: number;
   responseTimeMs: number | null;
   submittedAt: string | null;
+  teamId?: string | null;
+  teamName?: string | null;
+  teamColor?: string | null;
   leaderName?: string | null;
   memberCount?: number;
 }

@@ -4,6 +4,7 @@ import {
   AlertCircle,
   BookOpen,
   Copy,
+  Crown,
   Download,
   Eye,
   FileSpreadsheet,
@@ -18,7 +19,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { Question, QuestionSet, RoomMode } from '@shared/types';
+import type { Question, QuestionSet, RoomMode, TeamAnswerMode } from '@shared/types';
 import {
   createQuestionSetApi,
   createRoomApi,
@@ -40,6 +41,7 @@ export function HomePage() {
   // 新規ルーム作成フォーム
   const [title, setTitle] = useState('リアルタイムクイズ大会');
   const [mode, setMode] = useState<RoomMode>('INDIVIDUAL');
+  const [teamAnswerMode, setTeamAnswerMode] = useState<TeamAnswerMode>('LEADER_ONLY');
   const [selectedSetId, setSelectedSetId] = useState<string>('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -81,6 +83,7 @@ export function HomePage() {
         title: title.trim() || 'リアルタイムクイズ大会',
         mode,
         questionSetId: selectedSetId || null,
+        settings: mode === 'TEAM' ? { teamAnswerMode } : undefined,
       });
       saveHostToken(res.room.id, res.hostToken);
       navigate(`/host/${res.room.id}`);
@@ -287,6 +290,52 @@ export function HomePage() {
                     </button>
                   </div>
                 </div>
+
+                {/* チーム戦の回答方式（2モード選択） */}
+                {mode === 'TEAM' && (
+                  <div className="rounded-xl border border-amber-400/35 bg-amber-500/5 p-3.5 space-y-2.5">
+                    <label className="block text-xs font-bold text-amber-200">
+                      チーム戦の回答方式
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setTeamAnswerMode('LEADER_ONLY')}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          teamAnswerMode === 'LEADER_ONLY'
+                            ? 'border-amber-400 bg-amber-500/20 text-white'
+                            : 'border-slate-700 bg-stage-950/70 text-slate-400 hover:border-slate-500'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                          <Crown className="h-4 w-4 text-amber-300 shrink-0" />
+                          リーダー代表回答
+                        </div>
+                        <p className="mt-1 text-[11px] opacity-80 leading-snug">
+                          相談して1つの答えをリーダーが入力（他は閲覧専用）
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setTeamAnswerMode('ALL_MEMBERS')}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          teamAnswerMode === 'ALL_MEMBERS'
+                            ? 'border-sky-400 bg-sky-500/20 text-white'
+                            : 'border-slate-700 bg-stage-950/70 text-slate-400 hover:border-slate-500'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                          <Users className="h-4 w-4 text-sky-300 shrink-0" />
+                          全員回答・チーム合算
+                        </div>
+                        <p className="mt-1 text-[11px] opacity-80 leading-snug">
+                          各自がスマホで回答し、正解がすべてチームの得点に加算
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* 事前保存問題セットの選択 */}
                 {questionSets.length > 0 && (

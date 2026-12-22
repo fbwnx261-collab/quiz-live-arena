@@ -163,11 +163,19 @@ export function HostPage() {
   const correctCount = answers.filter((a) => a.isCorrect === true).length;
   const allowedTargets = room ? ALLOWED_PHASE_TRANSITIONS[room.phase] : [];
 
-  const teamsMissingLeader =
+  const isAllMembersTeamMode =
+    room?.mode === 'TEAM' && room.settings.teamAnswerMode === 'ALL_MEMBERS';
+  const modeDisplayLabel =
     room?.mode === 'TEAM'
+      ? isAllMembersTeamMode
+        ? 'チーム戦（全員回答・合算）'
+        : 'チーム戦（リーダー代表）'
+      : '個人戦';
+
+  const teamsMissingLeader =
+    room?.mode === 'TEAM' && !isAllMembersTeamMode
       ? teams.filter(
-          (t) =>
-            !t.leaderParticipantId && participants.some((p) => p.teamId === t.id)
+          (t) => !t.leaderParticipantId && participants.some((p) => p.teamId === t.id)
         )
       : [];
 
@@ -325,7 +333,7 @@ export function HostPage() {
                   </strong>
                 </span>
                 <span>•</span>
-                <span>形式: {room?.mode === 'TEAM' ? 'チーム戦' : '個人戦'}</span>
+                <span>形式: {modeDisplayLabel}</span>
                 <span>•</span>
                 <span>問題数: {questions.length}問</span>
               </div>
@@ -611,38 +619,76 @@ export function HostPage() {
                     />
                   </label>
 
-                  {/* ロビー中のみ個人戦／チーム戦切替 */}
+                  {/* ロビー中のみ個人戦／チーム戦＆チーム回答方式の切替 */}
                   {room.phase === 'LOBBY' && (
-                    <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-                      <span className="text-xs font-semibold text-slate-400">
-                        参加形式（ロビー中のみ切替可）：
-                      </span>
-                      <div className="inline-flex rounded-xl border border-slate-700 bg-stage-900 p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => handleModeSwitch('INDIVIDUAL')}
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
-                            room.mode === 'INDIVIDUAL'
-                              ? 'bg-sky-500 text-stage-950'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          <User className="h-3.5 w-3.5" />
-                          個人戦
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleModeSwitch('TEAM')}
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
-                            room.mode === 'TEAM'
-                              ? 'bg-amber-400 text-stage-950'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          <Users className="h-3.5 w-3.5" />
-                          チーム戦
-                        </button>
+                    <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-400">
+                          参加形式（ロビー中のみ）：
+                        </span>
+                        <div className="inline-flex rounded-xl border border-slate-700 bg-stage-900 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleModeSwitch('INDIVIDUAL')}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
+                              room.mode === 'INDIVIDUAL'
+                                ? 'bg-sky-500 text-stage-950'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <User className="h-3.5 w-3.5" />
+                            個人戦
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleModeSwitch('TEAM')}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
+                              room.mode === 'TEAM'
+                                ? 'bg-amber-400 text-stage-950'
+                                : 'text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <Users className="h-3.5 w-3.5" />
+                            チーム戦
+                          </button>
+                        </div>
                       </div>
+
+                      {room.mode === 'TEAM' && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-400">回答方式：</span>
+                          <div className="inline-flex rounded-xl border border-slate-700 bg-stage-900 p-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runAction(() => updateSettings({ teamAnswerMode: 'LEADER_ONLY' }))
+                              }
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                                !isAllMembersTeamMode
+                                  ? 'bg-amber-400 text-stage-950'
+                                  : 'text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              <Crown className="h-3 w-3" />
+                              リーダー代表
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runAction(() => updateSettings({ teamAnswerMode: 'ALL_MEMBERS' }))
+                              }
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                                isAllMembersTeamMode
+                                  ? 'bg-sky-400 text-stage-950'
+                                  : 'text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              <Users className="h-3 w-3" />
+                              全員回答・合算
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -804,7 +850,11 @@ export function HostPage() {
                     {/* 回答一覧ツールバー（一斉オープン・プレビュートグル） */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-slate-200">
-                        {room?.mode === 'TEAM' ? 'チーム回答一覧' : '回答者一覧'}
+                        {room?.mode === 'TEAM'
+                          ? isAllMembersTeamMode
+                            ? 'メンバー別回答一覧（正解がチームへ合算）'
+                            : 'チーム回答一覧'
+                          : '回答者一覧'}
                         {room?.phase === 'ANSWER_REVEAL' && (
                           <span className="ml-2 text-xs font-normal text-violet-300">
                             （カードごとに「めくる」または「一斉オープン」でモニターへ公開）
@@ -883,6 +933,14 @@ export function HostPage() {
                                         ans.isConnected ? 'bg-emerald-400' : 'bg-slate-600'
                                       }`}
                                     />
+                                    {ans.entryType === 'PARTICIPANT' && ans.teamName && (
+                                      <span
+                                        className="rounded px-1.5 py-0.5 text-[10px] font-extrabold text-stage-950 shrink-0"
+                                        style={{ backgroundColor: ans.teamColor ?? ans.color }}
+                                      >
+                                        {ans.teamName}
+                                      </span>
+                                    )}
                                     <span className="truncate text-sm font-extrabold text-white">
                                       {ans.displayName}
                                     </span>
@@ -1032,6 +1090,7 @@ export function HostPage() {
                 <TeamManager
                   teams={teams}
                   participants={participants}
+                  teamAnswerMode={room.settings.teamAnswerMode}
                   onCreateTeam={async (name, color) => {
                     await runAction(() => createTeam(name, color));
                   }}
@@ -1168,7 +1227,7 @@ export function HostPage() {
                       <h3 className="text-lg font-black text-white">{room?.title}</h3>
                     </div>
                     <span className="text-xs text-slate-400">
-                      ROOM {normalizedRoomId} • {room?.mode === 'TEAM' ? 'チーム戦' : '個人戦'}
+                      ROOM {normalizedRoomId} • {modeDisplayLabel}
                     </span>
                   </div>
 
@@ -1288,7 +1347,9 @@ export function HostPage() {
                 <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
                   {participants.map((p) => {
                     const team = p.teamId ? teams.find((t) => t.id === p.teamId) : null;
-                    const isLeader = Boolean(team && team.leaderParticipantId === p.id);
+                    const isLeader = Boolean(
+                      !isAllMembersTeamMode && team && team.leaderParticipantId === p.id
+                    );
 
                     return (
                       <li

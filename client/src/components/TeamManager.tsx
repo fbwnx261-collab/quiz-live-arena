@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { AlertTriangle, Check, Crown, Edit3, Plus, Trash2, Users, X } from 'lucide-react';
-import type { Participant, Team } from '@shared/types';
+import type { Participant, Team, TeamAnswerMode } from '@shared/types';
 
 const TEAM_COLOR_PALETTE = [
   '#38bdf8',
@@ -16,6 +16,7 @@ const TEAM_COLOR_PALETTE = [
 interface TeamManagerProps {
   teams: Team[];
   participants: Participant[];
+  teamAnswerMode: TeamAnswerMode;
   onCreateTeam: (name: string, color?: string) => Promise<void>;
   onUpdateTeam: (teamId: string, updates: { name?: string; color?: string }) => Promise<void>;
   onDeleteTeam: (teamId: string) => Promise<void>;
@@ -29,12 +30,14 @@ interface TeamManagerProps {
 export function TeamManager({
   teams,
   participants,
+  teamAnswerMode,
   onCreateTeam,
   onUpdateTeam,
   onDeleteTeam,
   onAssignParticipant,
   onSetLeader,
 }: TeamManagerProps) {
+  const isAllMembersMode = teamAnswerMode === 'ALL_MEMBERS';
   const [newTeamName, setNewTeamName] = useState('');
   const [newTeamColor, setNewTeamColor] = useState(TEAM_COLOR_PALETTE[0]);
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
@@ -68,10 +71,14 @@ export function TeamManager({
       <div>
         <h2 className="text-base font-bold text-white flex items-center gap-2">
           <Users className="h-4 w-4 text-amber-400" />
-          チーム管理・リーダー設定（{teams.length}チーム）
+          {isAllMembersMode
+            ? `チーム編成・メンバー管理（${teams.length}チーム）`
+            : `チーム管理・リーダー設定（${teams.length}チーム）`}
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          王冠ボタンでワンクリックで回答リーダーを交代できます（リロード不要で即座に権限切替）。
+          {isAllMembersMode
+            ? '全員回答・チーム合算モードです。所属メンバー全員が回答でき、正解がすべてチームの得点に加算されます。'
+            : '王冠ボタンでワンクリックで回答リーダーを交代できます（リロード不要で即座に権限切替）。'}
         </p>
       </div>
 
@@ -120,7 +127,7 @@ export function TeamManager({
         {teams.map((team) => {
           const members = participants.filter((p) => p.teamId === team.id);
           const isEditing = editingTeamId === team.id;
-          const hasNoLeader = members.length > 0 && !team.leaderParticipantId;
+          const hasNoLeader = !isAllMembersMode && members.length > 0 && !team.leaderParticipantId;
 
           return (
             <div
@@ -215,7 +222,7 @@ export function TeamManager({
               ) : (
                 <ul className="space-y-2">
                   {members.map((member) => {
-                    const isLeader = team.leaderParticipantId === member.id;
+                    const isLeader = !isAllMembersMode && team.leaderParticipantId === member.id;
                     return (
                       <li
                         key={member.id}
@@ -243,7 +250,7 @@ export function TeamManager({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {!isLeader && (
+                          {!isAllMembersMode && !isLeader && (
                             <button
                               type="button"
                               onClick={() => onSetLeader(team.id, member.id)}

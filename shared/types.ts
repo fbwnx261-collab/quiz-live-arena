@@ -345,9 +345,10 @@ export interface RoomSnapshot {
   currentQuestion: PublicQuestion | Question | null;
   totalQuestions: number;
   /**
-   * ホストロールのみ全問題一覧を同期（問題管理・選択出題用）
+   * ホストロールのみ全問題一覧と接続中ホスト台数を同期
    */
   questions?: Question[];
+  connectedHostCount?: number;
   answers: AnswerSummaryForMonitor[];
   focusedAnswer: AnswerSummaryForMonitor | null;
   scoreboard: ScoreboardEntry[];

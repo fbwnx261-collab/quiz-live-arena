@@ -139,7 +139,12 @@ export async function broadcastRoomState(io: QuizSocketServer, roomId: string): 
   const batch = buildRoomSnapshotsBatch(normalizedRoomId);
   if (!batch) return;
 
-  io.to(getChannelName(normalizedRoomId, 'HOST')).emit('room:state', batch.hostSnapshot);
+  const hostChannel = getChannelName(normalizedRoomId, 'HOST');
+  const hostSockets = await io.in(hostChannel).fetchSockets();
+  io.to(hostChannel).emit('room:state', {
+    ...batch.hostSnapshot,
+    connectedHostCount: hostSockets.length,
+  });
   io.to(getChannelName(normalizedRoomId, 'MONITOR')).emit('room:state', batch.monitorSnapshot);
 
   const playerSockets = await io.in(getChannelName(normalizedRoomId, 'PLAYER')).fetchSockets();
@@ -226,6 +231,11 @@ export function createSocketServer(httpServer: HttpServer): QuizSocketServer {
         if (!snapshot) {
           callback?.({ ok: false, error: 'ルーム状態の取得に失敗しました。' });
           return;
+        }
+
+        if (payload.role === 'HOST') {
+          const hostSockets = await io.in(getChannelName(roomId, 'HOST')).fetchSockets();
+          snapshot.connectedHostCount = hostSockets.length;
         }
 
         callback?.({ ok: true, data: { snapshot } });
@@ -604,7 +614,7 @@ export function createSocketServer(httpServer: HttpServer): QuizSocketServer {
     });
 
     socket.on('disconnect', async () => {
-      const { roomId, participantId } = socket.data;
+      const { roomId, role, participantId } = socket.data;
       if (roomId && participantId) {
         const playerSockets = await io.in(getChannelName(roomId, 'PLAYER')).fetchSockets();
         const stillConnected = playerSockets.some(
@@ -615,6 +625,8 @@ export function createSocketServer(httpServer: HttpServer): QuizSocketServer {
           setParticipantConnection(participantId, false);
           await broadcastRoomState(io, roomId);
         }
+      } else if (roomId && role === 'HOST') {
+        await broadcastRoomState(io, roomId);
       }
     });
   });

@@ -23,6 +23,7 @@ import {
   Maximize2,
   Monitor,
   Play,
+  QrCode,
   Settings,
   ShieldCheck,
   SkipForward,
@@ -103,6 +104,7 @@ export function HostPage() {
   const [activeTab, setActiveTab] = useState<HostTab>('live');
   const [resultViewMode, setResultViewMode] = useState<'chart' | 'podium'>('chart');
   const [previewAnswers, setPreviewAnswers] = useState(true);
+  const [showHostQrModal, setShowHostQrModal] = useState(false);
   const [copiedTarget, setCopiedTarget] = useState<'play' | 'monitor' | 'host' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
@@ -327,6 +329,12 @@ export function HostPage() {
                 <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/20 px-2 py-0.5 text-xs font-bold text-sky-300">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   HOST
+                  {typeof snapshot?.connectedHostCount === 'number' &&
+                    snapshot.connectedHostCount > 0 && (
+                      <span className="ml-0.5 text-[11px] opacity-90">
+                        ({snapshot.connectedHostCount}台)
+                      </span>
+                    )}
                 </span>
                 <h1 className="text-lg sm:text-xl font-extrabold text-white">
                   {room?.title ?? '読み込み中...'}
@@ -1420,25 +1428,40 @@ export function HostPage() {
                   </button>
                 </div>
 
-                {/* 別スマホ・PCへのホスト操作引き継ぎボタン */}
-                <button
-                  type="button"
-                  onClick={() => handleCopy('host', hostHandoverUrl)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/20 transition"
-                  title="別端末（スマホ・タブレット等）からこのルームの出題操作を引き継ぐためのURLをコピー"
-                >
-                  {copiedTarget === 'host' ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      ホスト引き継ぎURLをコピーしました
-                    </>
-                  ) : (
-                    <>
-                      <KeyRound className="h-3.5 w-3.5" />
-                      別端末へホスト操作を引き継ぐURLをコピー
-                    </>
-                  )}
-                </button>
+                {/* 複数人運営用：運営QRコード表示 & 運営URLコピー */}
+                <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                  <p className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    複数人で運営（共同ホスト招待）
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowHostQrModal(true)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25 transition"
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      運営用QRを表示
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('host', hostHandoverUrl)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-stage-900 px-3 py-2 text-xs font-bold text-amber-200 hover:border-amber-400 transition"
+                    >
+                      {copiedTarget === 'host' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          コピー済み
+                        </>
+                      ) : (
+                        <>
+                          <KeyRound className="h-3.5 w-3.5" />
+                          運営URLコピー
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -1619,6 +1642,74 @@ export function HostPage() {
                 {nextQuestion ? '次の問題へ' : '表彰台へ'}
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 運営スタッフ招待用（共同ホスト）QRコードモーダル */}
+      {showHostQrModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stage-950/85 backdrop-blur-md p-4"
+          onClick={() => setShowHostQrModal(false)}
+        >
+          <div
+            className="quiz-card relative w-full max-w-md border-2 border-amber-400/70 p-6 space-y-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowHostQrModal(false)}
+              className="absolute right-4 top-4 rounded-xl border border-slate-700 bg-stage-800 p-2 text-slate-300 hover:bg-stage-700 hover:text-white"
+              aria-label="閉じる"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/60 bg-rose-500/20 px-3 py-1 text-xs font-extrabold text-rose-200">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                運営スタッフ専用（回答者に見せないでください）
+              </span>
+              <h2 className="text-xl font-black text-white">共同ホスト招待用 QRコード</h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                他の運営スタッフのスマホ・タブレット・PCでこのQRコードを読み取ると、
+                同じルームのホスト操作画面が開き、問題編集・進行・採点をリアルタイム分担できます。
+              </p>
+            </div>
+
+            <div className="inline-flex flex-col items-center rounded-2xl bg-white p-5 space-y-2 shadow-2xl">
+              <QRCodeSVG value={hostHandoverUrl} size={220} level="M" />
+              <span className="rounded-md bg-amber-400 px-3 py-0.5 font-display text-sm font-black tracking-widest text-stage-950">
+                HOST / {normalizedRoomId}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => handleCopy('host', hostHandoverUrl)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-stage-950 hover:bg-amber-300 transition"
+              >
+                {copiedTarget === 'host' ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    運営用URLをコピーしました
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    運営用URLをコピーする
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHostQrModal(false)}
+                className="quiz-btn-secondary w-full text-sm"
+              >
+                閉じる
+              </button>
+            </div>
           </div>
         </div>
       )}

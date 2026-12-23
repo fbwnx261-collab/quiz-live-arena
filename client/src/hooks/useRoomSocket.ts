@@ -63,8 +63,11 @@ export function useRoomSocket({
       setStatus('disconnected');
     });
 
-    socket.on('connect_error', () => {
+    socket.on('connect_error', (err) => {
       setStatus('disconnected');
+      setError(
+        `サーバーへのリアルタイム接続に失敗しました（${err.message || '通信エラー'}）。ネットワーク環境やサーバー起動状態を確認して再試行しています...`
+      );
     });
 
     socket.on('room:state', (nextSnapshot) => {
@@ -97,10 +100,20 @@ export function useRoomSocket({
       return new Promise((resolve) => {
         const socket = socketRef.current;
         if (!socket || !socket.connected) {
-          resolve({ ok: false, error: 'サーバーに接続されていません。' });
+          resolve({ ok: false, error: 'サーバーに接続されていません。少し待ってから再度お試しください。' });
           return;
         }
-        emitFn(socket, resolve);
+        let settled = false;
+        const finish = (res: { ok: boolean; error?: string }) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(res);
+        };
+        const timer = window.setTimeout(() => {
+          finish({ ok: false, error: 'サーバーからの応答がタイムアウトしました。再度お試しください。' });
+        }, 10000);
+        emitFn(socket, finish);
       });
     },
     []

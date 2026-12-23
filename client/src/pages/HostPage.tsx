@@ -364,17 +364,36 @@ export function HostPage() {
         </header>
 
         {(error || actionError) && (
-          <div className="rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-3 text-sm text-rose-200 flex items-center justify-between gap-2">
+          <div className="rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-3 text-sm text-rose-200 flex flex-wrap items-center justify-between gap-3">
             <span>{actionError || error}</span>
-            {actionError && (
-              <button
-                type="button"
-                onClick={() => setActionError(null)}
-                className="rounded p-1 hover:bg-rose-500/20"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {!room && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="rounded-lg border border-rose-400/50 bg-rose-500/20 px-3 py-1 text-xs font-bold text-white hover:bg-rose-500/35"
+                  >
+                    再読み込み
+                  </button>
+                  <Link
+                    to="/"
+                    className="rounded-lg bg-sky-500 px-3 py-1 text-xs font-extrabold text-stage-950 hover:bg-sky-400"
+                  >
+                    トップへ戻る
+                  </Link>
+                </>
+              )}
+              {actionError && (
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="rounded p-1 hover:bg-rose-500/20"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -583,68 +602,66 @@ export function HostPage() {
                 })}
               </div>
 
-              {/* ルームオプション設定バー */}
+              {/* ルームオプション設定バー（各項目を枠分け＆チェックを左側に配置） */}
               {room && (
-                <div className="grid gap-2.5 sm:grid-cols-2 rounded-xl border border-slate-700/70 bg-stage-950/60 p-3.5">
-                  {/* 再送信許可 */}
-                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
-                    <span className="flex items-center gap-1.5">
-                      <Settings className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      締め切り前の回答再送信を許可
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={room.settings.allowAnswerEditBeforeClose}
-                      onChange={() =>
-                        runAction(() =>
-                          updateSettings({
-                            allowAnswerEditBeforeClose: !room.settings.allowAnswerEditBeforeClose,
-                          })
-                        )
-                      }
-                      className="h-4 w-4 accent-emerald-500 rounded"
-                    />
-                  </label>
+                <div className="space-y-2.5 rounded-xl border border-slate-700/70 bg-stage-950/60 p-3.5">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {/* 再送信許可 */}
+                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-stage-900/75 px-3 py-2.5 text-xs text-slate-200 cursor-pointer hover:border-slate-600 transition">
+                      <input
+                        type="checkbox"
+                        checked={room.settings.allowAnswerEditBeforeClose}
+                        onChange={() =>
+                          runAction(() =>
+                            updateSettings({
+                              allowAnswerEditBeforeClose: !room.settings.allowAnswerEditBeforeClose,
+                            })
+                          )
+                        }
+                        className="h-4 w-4 shrink-0 accent-emerald-500 rounded"
+                      />
+                      <Settings className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                      <span className="font-semibold">締め切り前の回答再送信を許可</span>
+                    </label>
 
-                  {/* 全員回答で自動締切 */}
-                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
-                    <span className="flex items-center gap-1.5">
+                    {/* 全員回答で自動締切 */}
+                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-stage-900/75 px-3 py-2.5 text-xs text-slate-200 cursor-pointer hover:border-slate-600 transition">
+                      <input
+                        type="checkbox"
+                        checked={room.settings.autoCloseWhenAllAnswered}
+                        onChange={() =>
+                          runAction(() =>
+                            updateSettings({
+                              autoCloseWhenAllAnswered: !room.settings.autoCloseWhenAllAnswered,
+                            })
+                          )
+                        }
+                        className="h-4 w-4 shrink-0 accent-amber-400 rounded"
+                      />
                       <Lock className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                      全員（全チーム）回答で自動締切
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={room.settings.autoCloseWhenAllAnswered}
-                      onChange={() =>
-                        runAction(() =>
-                          updateSettings({
-                            autoCloseWhenAllAnswered: !room.settings.autoCloseWhenAllAnswered,
-                          })
-                        )
-                      }
-                      className="h-4 w-4 accent-amber-400 rounded"
-                    />
-                  </label>
+                      <span className="font-semibold">全員（全チーム）回答で自動締切</span>
+                    </label>
 
-                  {/* 参加者のスマホにランキングを表示するか */}
-                  <label className="sm:col-span-2 flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer pt-1.5 border-t border-slate-800/80">
-                    <span className="flex items-center gap-1.5">
+                    {/* 参加者のスマホにランキングを表示するか */}
+                    <label className="sm:col-span-2 flex items-center gap-2.5 rounded-xl border border-slate-800 bg-stage-900/75 px-3 py-2.5 text-xs text-slate-200 cursor-pointer hover:border-slate-600 transition">
+                      <input
+                        type="checkbox"
+                        checked={room.settings.allowPlayersViewRanking}
+                        onChange={() =>
+                          runAction(() =>
+                            updateSettings({
+                              allowPlayersViewRanking: !room.settings.allowPlayersViewRanking,
+                            })
+                          )
+                        }
+                        className="h-4 w-4 shrink-0 accent-sky-400 rounded"
+                      />
                       <BarChart3 className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-                      参加者のスマホにランキングを表示する（OFFでネタバレ防止・スクリーン専用）
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={room.settings.allowPlayersViewRanking}
-                      onChange={() =>
-                        runAction(() =>
-                          updateSettings({
-                            allowPlayersViewRanking: !room.settings.allowPlayersViewRanking,
-                          })
-                        )
-                      }
-                      className="h-4 w-4 accent-sky-400 rounded"
-                    />
-                  </label>
+                      <span className="font-semibold">
+                        参加者のスマホにランキングを表示する（OFFでネタバレ防止・スクリーン専用）
+                      </span>
+                    </label>
+                  </div>
 
                   {/* ロビー中のみ個人戦／チーム戦＆チーム回答方式の切替 */}
                   {room.phase === 'LOBBY' && (
